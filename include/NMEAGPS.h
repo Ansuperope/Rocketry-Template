@@ -4,38 +4,51 @@
  */
 #pragma once
 #include <Arduino.h>
+class NMEAGPS {
+  private:
+    static constexpr const uint16_t SIZE_NMEA_SENT = 120;  // (max) length of nmea sentences
 
-class NMEAGPS{
-private:
-    HardwareSerial* _serial;
-    String _buffer; // used as a temp variable to read NEMA data sentences until they are detected to be full GNGGA or GNRMC strings
-    String _lastGGA;
-    String _lastRMC;
+    uint16_t _bufferIndex;           // where next character goes
+    HardwareSerial* _serial;         // serial gps is connected to
+    char _buffer[SIZE_NMEA_SENT];    // string used for constructing sentences
+    char _sentence[SIZE_NMEA_SENT];  // fully constructed nmea sentence
+
+    bool _available;                 // checks if there is any new sentence
 
     /**
-     * @brief checks if nema sentence 
-     * 
-     * @param s nmea sentece to check
-     * @return true, valid sentence
-     * @return false, not valid
-     */
-    bool validateChecksum(const String &s);
+    * @brief Basic NMEA checksum validation
+    * @param string nmea sentence to check
+    * @return returns if valid or not
+    */
+    bool validateChecksum(const char *s);
 
-public:
+  public:
+    /**
+     * @brief Constructor, connecting gps to microcontroller
+     * @param ser serial gps is connected to
+     */
     NMEAGPS(HardwareSerial &ser);
 
-    // This tells the UART hardware to start listening at the specified speed.
-    // baud: The speed of the connection (bits per second, e.g. 115200).
-    // Add object.begin(115200) in setup()
+    /**
+    * @brief initalizes serial. Created for consistent interface
+    * @param baud the baud rate the serial runs at
+    */
     void begin(unsigned long baud);
 
-
-    // Reads NEMA data from port specified in object constructor
-    // ONLY READS GNGGA AND GNRMC DATA CURRENTLY, then stores it in _lastGGA and _lastRMC respectively 
-    // If we don't call update() constantly in the loop(), 
-    // the internal Serial buffer (usually only 64 bytes) will overflow, and you will lose data.
+    /**
+    * @brief only forms nmea sentences, uses validateChecksum to check
+    * if valid 
+    */
     void update();
 
-    String getGGA();
-    String getRMC();
+    /**
+    * @brief getter function for avaliable variable 
+    */
+    bool available();
+
+    /**
+    * @brief returns fully formed string to user
+    * @return returns true or false if 
+    */
+    bool read(char *destination);
 };
